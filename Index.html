@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>BIA Prioriteiten-Puzzel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #0d1117;
+  --ink2: #3d4754;
+  --ink3: #8493a8;
+  --surface: #f4f6f9;
+  --card: #ffffff;
+  --border: #dde2ea;
+  --blue: #2563eb;
+  --blue-light: #eff4ff;
+  --blue-mid: #bfcffd;
+  --radius: 14px;
+  --radius-sm: 9px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+html, body { height: 100%; }
+
+body {
+  font-family: 'DM Sans', system-ui, sans-serif;
+  background: var(--surface);
+  color: var(--ink);
+  min-height: 100dvh;
+}
+
+#app {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 6rem;
+}
+
+/* ── Header ─────────────────────────────────────── */
+.hd {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 1.25rem;
+}
+.hd-icon {
+  width: 42px; height: 42px;
+  background: var(--ink);
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.hd-icon svg { width: 20px; height: 20px; }
+.hd-title { font-size: 1.05rem; font-weight: 600; line-height: 1.2; }
+.hd-sub { font-size: 0.78rem; color: var(--ink3); margin-top: 2px; }
+
+/* ── Chips ───────────────────────────────────────── */
+.chips { display: flex; gap: 6px; margin-bottom: 1.25rem; flex-wrap: wrap; }
+.chip {
+  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em;
+  padding: 4px 10px; border-radius: 99px;
+}
+.chip-f { background: #dbeafe; color: #1d4ed8; }
+.chip-r { background: #fef3c7; color: #92400e; }
+.chip-w { background: #fce7f3; color: #9d174d; }
+
+/* ── Progress ────────────────────────────────────── */
+.prog-row { display: flex; align-items: center; gap: 10px; margin-bottom: 1.25rem; }
+.prog-bg { flex: 1; height: 4px; background: var(--border); border-radius: 99px; overflow: hidden; }
+.prog-fill { height: 4px; background: var(--blue); border-radius: 99px; transition: width 0.35s cubic-bezier(.4,0,.2,1); }
+.prog-txt { font-family: 'DM Mono', monospace; font-size: 0.72rem; color: var(--ink3); white-space: nowrap; min-width: 36px; text-align: right; }
+
+/* ── Hint ────────────────────────────────────────── */
+.hint {
+  background: var(--blue-light);
+  border: 1px solid var(--blue-mid);
+  border-radius: var(--radius-sm);
+  padding: 9px 13px;
+  font-size: 0.8rem;
+  color: #1e3a8a;
+  margin-bottom: 1.25rem;
+  line-height: 1.45;
+  transition: opacity 0.2s;
+}
+.hint b { font-weight: 600; }
+
+/* ── Section label ───────────────────────────────── */
+.sec-lbl {
+  font-size: 0.7rem; font-weight: 600; letter-spacing: 0.07em;
+  color: var(--ink3); text-transform: uppercase; margin-bottom: 8px;
+}
+
+/* ── Pool ────────────────────────────────────────── */
+#pool { display: flex; flex-direction: column; gap: 6px; margin-bottom: 1.5rem; }
+
+.pi {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  display: flex; align-items: center; gap: 10px;
+  font-size: 0.88rem; font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, transform 0.1s;
+  touch-action: pan-y;
+  -webkit-user-select: none; user-select: none;
+  will-change: transform;
+}
+.pi:active { transform: scale(0.98); }
+.pi.sel {
+  border-color: var(--blue);
+  background: var(--blue-light);
+  border-width: 2px;
+}
+.pi-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--border); flex-shrink: 0;
+  transition: background 0.15s;
+}
+.pi.sel .pi-dot { background: var(--blue); }
+.pi-lbl { flex: 1; line-height: 1.3; }
+.pi-arr {
+  font-size: 0.9rem; color: var(--ink3); flex-shrink: 0;
+  transition: color 0.15s;
+}
+.pi.sel .pi-arr { color: var(--blue); }
+.pool-empty { text-align: center; font-size: 0.82rem; color: var(--ink3); padding: 12px 0; }
+
+/* ── Rank list ───────────────────────────────────── */
+#ranklist { display: flex; flex-direction: column; gap: 5px; margin-bottom: 1.5rem; }
+
+.rs {
+  border-radius: var(--radius-sm);
+  padding: 11px 12px;
+  display: flex; align-items: center; gap: 10px;
+  font-size: 0.88rem;
+  min-height: 48px;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, transform 0.1s;
+  touch-action: pan-y;
+  -webkit-user-select: none; user-select: none;
+}
+.rs:active { transform: scale(0.99); }
+.rs.empty {
+  background: var(--card);
+  border: 1.5px dashed var(--border);
+  color: var(--ink3);
+}
+.rs.empty.ready {
+  background: var(--blue-light);
+  border-color: var(--blue);
+  border-style: dashed;
+  color: var(--blue);
+}
+.rs.filled {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  color: var(--ink);
+}
+.rs.filled.sel-slot {
+  border-color: var(--blue);
+  border-width: 2px;
+  background: var(--blue-light);
+}
+.rs-num {
+  width: 26px; height: 26px;
+  border-radius: 7px;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.72rem; font-weight: 500;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  background: var(--surface);
+  color: var(--ink3);
+  border: 1px solid var(--border);
+}
+.rs.filled .rs-num {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+.rs-lbl { flex: 1; line-height: 1.3; }
+.rs-rm {
+  font-size: 1rem; color: var(--ink3);
+  padding: 8px 10px; cursor: pointer; flex-shrink: 0; border-radius: 6px;
+  transition: background 0.1s, color 0.1s;
+  touch-action: manipulation;
+  min-width: 36px; min-height: 36px;
+  display: flex; align-items: center; justify-content: center;
+}
+.rs-rm:active { background: #fee2e2; color: #dc2626; }
+
+/* ── Ghost (drag indicator) ──────────────────────── */
+#ghost {
+  position: fixed; pointer-events: none; z-index: 9999;
+  background: var(--card);
+  border: 2px solid var(--blue);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-family: 'DM Sans', system-ui, sans-serif;
+  font-size: 0.83rem; font-weight: 500;
+  color: var(--ink);
+  max-width: calc(100vw - 32px);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  visibility: hidden;
+  top: -999px; left: -999px;
+  box-shadow: 0 8px 24px rgb(37,99,235,.18);
+  transform: rotate(1.5deg);
+}
+
+/* ── Sticky bottom bar ───────────────────────────── */
+.sticky-bar {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: rgba(244,246,249,0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid var(--border);
+  padding: 0.75rem 1rem;
+  display: flex; gap: 8px; align-items: center;
+  z-index: 200;
+}
+.sticky-bar > * { max-width: 480px; }
+.sticky-inner { width: 100%; max-width: 480px; margin: 0 auto; display: flex; gap: 8px; align-items: center; }
+
+#btn-check {
+  flex: 1; padding: 13px;
+  background: var(--blue); color: #fff;
+  border: none; border-radius: var(--radius-sm);
+  font-family: 'DM Sans', system-ui, sans-serif;
+  font-size: 0.9rem; font-weight: 600;
+  cursor: pointer; transition: background 0.15s, transform 0.1s;
+}
+#btn-check:not(:disabled):active { background: #1d4ed8; transform: scale(0.98); }
+#btn-check:disabled { opacity: 0.38; cursor: not-allowed; }
+
+#btn-reset {
+  padding: 13px 16px;
+  background: var(--card); color: var(--ink2);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: 'DM Sans', system-ui, sans-serif;
+  font-size: 0.9rem; font-weight: 500;
+  cursor: pointer; transition: background 0.15s;
+  white-space: nowrap;
+}
+#btn-reset:active { background: var(--surface); }
+
+/* ── Feedback ────────────────────────────────────── */
+#feedback { margin-bottom: 2rem; }
+
+.fb-score-card {
+  background: var(--ink);
+  color: #fff;
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  display: flex; align-items: center; gap: 16px;
+  margin-bottom: 14px;
+}
+.fb-score-big {
+  font-family: 'DM Mono', monospace;
+  font-size: 2.4rem; font-weight: 500; line-height: 1;
+  color: #fff;
+}
+.fb-score-right { }
+.fb-score-title { font-size: 0.88rem; font-weight: 600; color: #fff; }
+.fb-score-sub { font-size: 0.75rem; color: #8493a8; margin-top: 3px; line-height: 1.4; }
+
+.fb-item {
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  margin-bottom: 7px;
+  font-size: 0.83rem;
+  line-height: 1.55;
+  border: 1px solid;
+}
+.fb-high { background: #f0fdf4; border-color: #bbf7d0; }
+.fb-high .fn { color: #14532d; font-weight: 600; }
+.fb-high .ft { color: #166534; margin-top: 4px; }
+.fb-high .ftag { background: #bbf7d0; color: #14532d; }
+
+.fb-mid { background: #fffbeb; border-color: #fde68a; }
+.fb-mid .fn { color: #78350f; font-weight: 600; }
+.fb-mid .ft { color: #92400e; margin-top: 4px; }
+.fb-mid .ftag { background: #fde68a; color: #78350f; }
+
+.fb-low { background: #f8fafc; border-color: #e2e8f0; }
+.fb-low .fn { color: #1e293b; font-weight: 600; }
+.fb-low .ft { color: #475569; margin-top: 4px; }
+.fb-low .ftag { background: #e2e8f0; color: #475569; }
+
+.fn { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.ftag {
+  font-size: 0.68rem; font-weight: 600;
+  padding: 2px 8px; border-radius: 99px;
+  white-space: nowrap; flex-shrink: 0;
+}
+.iso { font-size: 0.72rem; color: var(--ink3); margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); line-height: 1.5; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="hd">
+    <div class="hd-icon">
+      <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="3" y="3" width="6" height="6" rx="1.5" fill="white" opacity="0.95"/>
+        <rect x="11" y="3" width="6" height="6" rx="1.5" fill="white" opacity="0.6"/>
+        <rect x="3" y="11" width="6" height="6" rx="1.5" fill="white" opacity="0.6"/>
+        <rect x="11" y="11" width="6" height="6" rx="1.5" fill="white" opacity="0.35"/>
+      </svg>
+    </div>
+    <div>
+      <div class="hd-title">De Prioriteiten-Puzzel</div>
+      <div class="hd-sub">Business Impact Analyse — BCM oefening</div>
+    </div>
+  </div>
+
+  <div class="chips">
+    <span class="chip chip-f">Financieel</span>
+    <span class="chip chip-r">Reputatie</span>
+    <span class="chip chip-w">Wettelijk</span>
+  </div>
+
+  <div class="prog-row">
+    <div class="prog-bg"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    <div class="prog-txt" id="prog-txt">0/10</div>
+  </div>
+
+  <div class="hint" id="hint">Tik een proces aan om het te <b>selecteren</b>, tik daarna op een leeg slot.</div>
+
+  <div class="sec-lbl">Beschikbare processen</div>
+  <div id="pool"></div>
+
+  <div class="sec-lbl">Jouw prioriteitenlijst <span style="text-transform:none;letter-spacing:0;font-weight:400">(1 = meest kritiek)</span></div>
+  <div id="ranklist"></div>
+
+  <div id="feedback"></div>
+</div>
+
+<div class="sticky-bar">
+  <div class="sticky-inner">
+    <button id="btn-check" disabled>Controleer</button>
+    <button id="btn-reset">Opnieuw</button>
+  </div>
+</div>
+
+<div id="ghost"></div>
+
+<script>
+const procs = [
+  {id:'prod', label:'Productieband / Primaire dienstverlening'},
+  {id:'itsec', label:'IT-Beveiliging & Monitoring'},
+  {id:'legal', label:'Juridische Zaken & Compliance'},
+  {id:'sal',  label:'Salarisadministratie'},
+  {id:'cs',   label:'Klantenservice (Live Chat/Telefoon)'},
+  {id:'log',  label:'Grondstofinkoop & Logistiek'},
+  {id:'rd',   label:'Onderzoek & Ontwikkeling (R&D)'},
+  {id:'mkt',  label:'Marketing & Social Media Campagnes'},
+  {id:'fac',  label:'Facilitair (Schoonmaak/Catering)'},
+  {id:'intra',label:'Interne Communicatie (Intranet)'},
+];
+
+const ref = ['prod','itsec','legal','cs','sal','log','rd','mkt','intra','fac'];
+
+const fd = {
+  prod:  {tier:'high', name:'Hoog', text:'Uitval raakt directe omzet en kan leveringsverplichtingen schenden. ISO 22317 plaatst primaire dienstverlening als hoogste prioriteit (laagste MTPD).'},
+  itsec: {tier:'high', name:'Hoog', text:'Cyberincidenten schalen snel: financiële schade, reputatieverlies én meldplicht onder AVG/NIS2. Een onbewaakt systeem vergroot elke calamiteit.'},
+  legal: {tier:'high', name:'Hoog', text:'Niet-naleving levert direct boetes en aansprakelijkheid op. Compliance-functies hebben in veel sectoren een wettelijk vaste RTO.'},
+  cs:    {tier:'mid',  name:'Mid',  text:'Directe klantcontacten beïnvloeden retentie en reputatie sterk. Uitval is zichtbaar voor de markt, maar heeft enige uren tolerantie.'},
+  sal:   {tier:'mid',  name:'Mid',  text:'Wettelijke loondoorbetalingsverplichting maakt dit tijdkritisch per maand. Risico\'s groeien bij meerdere dagen uitval.'},
+  log:   {tier:'mid',  name:'Mid',  text:'Uitval leidt tot productiestop. Ketenpartners vereisen contractuele leverzekerheid — reputatie én financieel.'},
+  rd:    {tier:'mid',  name:'Mid',  text:'Strategisch waardevol, maar dagen tot weken uitval heeft beperkte directe operationele impact. Langere hersteltermijn acceptabel.'},
+  mkt:   {tier:'low',  name:'Laag', text:'Campagne-uitval heeft geen directe operationele of wettelijke gevolgen. Reputatieschade is indirect en vertraagd.'},
+  intra: {tier:'low',  name:'Laag', text:'Interne communicatie kan tijdelijk via alternatieve kanalen. Uitval beïnvloedt efficiëntie maar zelden omzetderving.'},
+  fac:   {tier:'low',  name:'Laag', text:'Schoonmaak en catering zijn ondersteunend. Vrijwel alle BIA-frameworks plaatsen dit onderaan.'},
+};
+
+let slots = Array(10).fill(null);
+let pool  = [];
+let sel   = null; // {id, from}
+
+let dragId   = null;
+let dragFrom = null;
+const ghost  = document.getElementById('ghost');
+
+/* ─── helpers ─────────────────────────────────── */
+function gp(id){ return procs.find(p=>p.id===id); }
+function shuffle(a){ const b=[...a]; for(let i=b.length-1;i>0;i--){const j=0|Math.random()*(i+1);[b[i],b[j]]=[b[j],b[i]];} return b; }
+
+function updateProgress(){
+  const n = slots.filter(Boolean).length;
+  document.getElementById('prog-fill').style.width = (n/10*100)+'%';
+  document.getElementById('prog-txt').textContent  = n+'/10';
+  document.getElementById('btn-check').disabled    = n < 10;
+}
+
+function updateHint(){
+  const h = document.getElementById('hint');
+  if(sel){
+    h.innerHTML = `<b>${gp(sel.id).label}</b> geselecteerd — tik nu op een leeg slot.`;
+  } else {
+    h.innerHTML = 'Tik een proces aan om het te <b>selecteren</b>, tik daarna op een leeg slot.';
+  }
+}
+
+/* ─── render ──────────────────────────────────── */
+function render(){
+  renderPool();
+  renderSlots();
+  updateProgress();
+  updateHint();
+}
+
+function renderPool(){
+  const el = document.getElementById('pool');
+  el.innerHTML = '';
+  if(!pool.length){ el.innerHTML='<div class="pool-empty">Alle processen zijn geplaatst ✓</div>'; return; }
+  pool.forEach(id => {
+    const isSel = sel && sel.id === id;
+    const div   = document.createElement('div');
+    div.className = 'pi' + (isSel ? ' sel' : '');
+    div.innerHTML = `<span class="pi-dot"></span><span class="pi-lbl">${gp(id).label}</span><span class="pi-arr">${isSel?'→':'↓'}</span>`;
+    div.addEventListener('click', () => {
+      sel = isSel ? null : {id, from:'pool'};
+      render();
+    });
+    attachDrag(div, id, 'pool');
+    el.appendChild(div);
+  });
+}
+
+function renderSlots(){
+  const el    = document.getElementById('ranklist');
+  el.innerHTML = '';
+  const hasSel = !!sel;
+  for(let i=0; i<10; i++){
+    const id   = slots[i];
+    const div  = document.createElement('div');
+    div.dataset.slot = i;
+
+    if(id){
+      const isSel = sel && sel.id === id;
+      div.className = 'rs filled' + (isSel ? ' sel-slot' : '');
+      div.innerHTML = `<span class="rs-num">${i+1}</span><span class="rs-lbl">${gp(id).label}</span><span class="rs-rm">✕</span>`;
+      const rmBtn = div.querySelector('.rs-rm');
+      rmBtn.addEventListener('touchstart', e => { e.stopPropagation(); }, {passive: true});
+      rmBtn.addEventListener('touchend',   e => { e.stopPropagation(); e.preventDefault(); hideGhost(); stopAutoScroll(); dragId = null; dragFrom = null; removeSlot(i); });
+      rmBtn.addEventListener('click',      e => { e.stopPropagation(); removeSlot(i); });
+      div.addEventListener('click', () => {
+        if(sel && sel.id === id){ sel = null; render(); return; }
+        if(sel && sel.id !== id){ place(i); return; }
+        sel = {id, from: i};
+        render();
+      });
+      attachDrag(div, id, i);
+    } else {
+      div.className = 'rs empty' + (hasSel ? ' ready' : '');
+      div.innerHTML = `<span class="rs-num">${i+1}</span><span class="rs-lbl">${hasSel ? 'Tik om hier te plaatsen' : 'Leeg'}</span>`;
+      div.addEventListener('click', () => { if(sel) place(i); });
+    }
+
+    div.addEventListener('dragover',  e => { e.preventDefault(); div.classList.add('ready'); });
+    div.addEventListener('dragleave', ()=> { if(!slots[i]) div.classList.remove('ready'); });
+    div.addEventListener('drop',      e => { e.preventDefault(); div.classList.remove('ready'); handleDrop(i); });
+
+    el.appendChild(div);
+  }
+}
+
+/* ─── state mutations ─────────────────────────── */
+function place(target){
+  if(!sel) return;
+  const {id, from} = sel;
+  const displaced  = slots[target];
+  if(from === 'pool'){
+    if(displaced) pool.push(displaced);
+    slots[target] = id;
+    pool = pool.filter(x => x !== id);
+  } else {
+    slots[from]   = displaced || null;
+    slots[target] = id;
+  }
+  sel = null;
+  document.getElementById('feedback').innerHTML = '';
+  render();
+}
+
+function removeSlot(i){
+  if(slots[i]){ pool.push(slots[i]); slots[i] = null; }
+  if(sel && sel.from === i) sel = null;
+  document.getElementById('feedback').innerHTML = '';
+  render();
+}
+
+/* ─── drag-and-drop ───────────────────────────── */
+const HOLD_MS = 150; // ms press before drag starts
+
+function attachDrag(el, id, from){
+  el.draggable = true;
+
+  /* mouse drag (desktop) */
+  el.addEventListener('dragstart', e => {
+    dragId = id; dragFrom = from;
+    e.dataTransfer.effectAllowed = 'move';
+    setTimeout(() => el.style.opacity = '0.35', 0);
+  });
+  el.addEventListener('dragend', () => {
+    el.style.opacity = '';
+    dragId = null; dragFrom = null;
+  });
+
+  /* touch — press-and-hold to drag, quick tap/swipe scrolls normally */
+  let holdTimer  = null;
+  let startX     = 0;
+  let startY     = 0;
+  let dragging   = false;
+
+  el.addEventListener('touchstart', e => {
+    const t = e.touches[0];
+    startX = t.clientX;
+    startY = t.clientY;
+    dragging = false;
+
+    holdTimer = setTimeout(() => {
+      dragging = true;
+      dragId   = id;
+      dragFrom = from;
+      ghost.textContent   = gp(id).label;
+      ghost.style.visibility = 'visible';
+      touchY = t.clientY;
+      moveGhost(t.clientX, t.clientY);
+      startAutoScroll();
+      el.style.opacity = '0.35';
+    }, HOLD_MS);
+  }, {passive: true});
+
+  el.addEventListener('touchmove', e => {
+    const t = e.touches[0];
+    const dx = Math.abs(t.clientX - startX);
+    const dy = Math.abs(t.clientY - startY);
+
+    if(!dragging){
+      /* if finger moved significantly before hold timer fired → cancel drag, allow scroll */
+      if(dx > 6 || dy > 6){
+        clearTimeout(holdTimer);
+        holdTimer = null;
+      }
+      return; /* let browser scroll */
+    }
+
+    /* actively dragging */
+    touchY = t.clientY;
+    moveGhost(t.clientX, t.clientY);
+    highlightAt(t.clientX, t.clientY);
+    e.preventDefault();
+  }, {passive: false});
+
+  el.addEventListener('touchend', e => {
+    clearTimeout(holdTimer);
+    holdTimer = null;
+    el.style.opacity = '';
+
+    if(!dragging) return; /* was a tap or scroll swipe, not a drag */
+
+    hideGhost();
+    stopAutoScroll();
+    clearHighlights();
+    dragging = false;
+
+    const t      = e.changedTouches[0];
+    const target = slotAt(t.clientX, t.clientY);
+    if(target !== null) handleDrop(target);
+    else { dragId = null; dragFrom = null; }
+  });
+
+  el.addEventListener('touchcancel', () => {
+    clearTimeout(holdTimer);
+    holdTimer = null;
+    dragging  = false;
+    el.style.opacity = '';
+    hideGhost();
+    stopAutoScroll();
+    clearHighlights();
+    dragId = null; dragFrom = null;
+  });
+}
+
+/* ─── auto-scroll engine ──────────────────────── */
+let touchY       = 0;
+let scrollRaf    = null;
+const EDGE_TOP   = 80;   // px from top to start scrolling up
+const EDGE_BOT   = 100;  // px from bottom to start scrolling down (above sticky bar)
+const MAX_SPEED  = 14;   // max px per frame
+
+function autoScrollStep(){
+  const vh   = window.innerHeight;
+  let speed  = 0;
+
+  if(touchY < EDGE_TOP){
+    // finger near top → scroll up
+    const ratio = 1 - (touchY / EDGE_TOP);
+    speed = -Math.round(MAX_SPEED * ratio);
+  } else if(touchY > vh - EDGE_BOT){
+    // finger near bottom → scroll down
+    const ratio = (touchY - (vh - EDGE_BOT)) / EDGE_BOT;
+    speed = Math.round(MAX_SPEED * Math.min(ratio, 1));
+  }
+
+  if(speed !== 0) window.scrollBy({top: speed, behavior: 'instant'});
+  scrollRaf = requestAnimationFrame(autoScrollStep);
+}
+
+function startAutoScroll(){
+  if(scrollRaf) return;
+  scrollRaf = requestAnimationFrame(autoScrollStep);
+}
+
+function stopAutoScroll(){
+  if(scrollRaf){ cancelAnimationFrame(scrollRaf); scrollRaf = null; }
+}
+
+function handleDrop(target){
+  if(dragId === null) return;
+  const id = dragId, from = dragFrom;
+  dragId = null; dragFrom = null;
+  const displaced = slots[target];
+  if(from === 'pool'){
+    if(displaced) pool.push(displaced);
+    slots[target] = id;
+    pool = pool.filter(x => x !== id);
+  } else {
+    slots[from]   = displaced || null;
+    slots[target] = id;
+  }
+  sel = null;
+  document.getElementById('feedback').innerHTML = '';
+  render();
+}
+
+function hideGhost(){
+  ghost.style.visibility = 'hidden';
+  ghost.style.top  = '-999px';
+  ghost.style.left = '-999px';
+}
+
+function moveGhost(x, y){
+  const gw = ghost.offsetWidth || 210;
+  const vw = window.innerWidth;
+  const left = Math.min(x + 14, vw - gw - 8);
+  ghost.style.left = left + 'px';
+  ghost.style.top  = (y - 24) + 'px';
+}
+function slotAt(x, y){
+  const nodes = document.querySelectorAll('.rs');
+  for(const n of nodes){
+    const r = n.getBoundingClientRect();
+    if(x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return +n.dataset.slot;
+  }
+  return null;
+}
+function highlightAt(x, y){
+  clearHighlights();
+  const i = slotAt(x, y);
+  if(i !== null){
+    const n = document.querySelector(`.rs[data-slot="${i}"]`);
+    if(n) n.classList.add('ready');
+  }
+}
+function clearHighlights(){
+  document.querySelectorAll('.rs.empty').forEach(n => n.classList.remove('ready'));
+}
+
+/* ─── feedback ────────────────────────────────── */
+document.getElementById('btn-check').addEventListener('click', () => {
+  let exact = 0;
+  slots.forEach((id, i) => { if(ref.indexOf(id) === i) exact++; });
+  const pct = Math.round(exact / 10 * 100);
+
+  let html = `
+    <div class="fb-score-card">
+      <div class="fb-score-big">${pct}%</div>
+      <div class="fb-score-right">
+        <div class="fb-score-title">Jouw score</div>
+        <div class="fb-score-sub">Overeenstemming met ISO 22317-referentie</div>
+      </div>
+    </div>`;
+
+  slots.forEach((id, i) => {
+    const f    = fd[id];
+    const ri   = ref.indexOf(id);
+    const diff = i - ri;
+    const pos  = diff === 0 ? 'Correct' : diff < 0 ? `${Math.abs(diff)} te hoog` : `${Math.abs(diff)} te laag`;
+    html += `<div class="fb-item fb-${f.tier}">
+      <div class="fn">
+        <span>${i+1}. ${gp(id).label}</span>
+        <span class="ftag">${f.name} · ${pos}</span>
+      </div>
+      <div class="ft">${f.text}</div>
+    </div>`;
+  });
+
+  html += `<div class="iso">In een echte BIA bepaalt de sector- en organisatiecontext de exacte volgorde. Feedback gebaseerd op ISO 22317:2021.</div>`;
+
+  const el = document.getElementById('feedback');
+  el.innerHTML = html;
+  el.scrollIntoView({behavior:'smooth', block:'start'});
+});
+
+/* ─── reset ───────────────────────────────────── */
+document.getElementById('btn-reset').addEventListener('click', () => {
+  slots = Array(10).fill(null);
+  pool  = shuffle(procs.map(p => p.id));
+  sel   = null;
+  document.getElementById('feedback').innerHTML = '';
+  render();
+});
+
+/* ─── init ────────────────────────────────────── */
+pool = shuffle(procs.map(p => p.id));
+render();
+</script>
+</body>
+</html>
